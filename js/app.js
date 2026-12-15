@@ -64,16 +64,14 @@ function updateActiveNav(route) {
   });
 }
 
-function buildStatStrip(c) {
-  if (!c) return '';
-  const badges = (c.anomalies || []).map(a => `<span class="pill pill-warn">${esc(a)}</span>`).join(' ');
+function buildStatStrip(c, rightHtml) {
+  const leftHtml = c
+    ? `<strong>${c.wins}勝${c.losses}敗 (${c.win_rate_pct.toFixed(1)}%)</strong> ${(c.anomalies || []).map(a => `<span class="pill pill-warn">${esc(a)}</span>`).join(' ')}`
+    : `<strong>対戦データなし（0戦）</strong>`;
   return `
     <div class="stat-strip">
-      <div class="stat-strip-left">
-        <strong>${c.wins}勝${c.losses}敗 (${c.win_rate_pct.toFixed(1)}%)</strong>
-        ${badges}
-      </div>
-      <a href="#data/${c.opp_char_id}">このキャラの試合動画・HUDデータを見る →</a>
+      <div class="stat-strip-left">${leftHtml}</div>
+      <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center;">${rightHtml}</div>
     </div>
   `;
 }
@@ -87,56 +85,93 @@ async function renderMarkdownPage(route, cfg) {
   let stripHtml = '';
   if (cfg.charId) {
     const c = data.chars.find(x => x.opp_char_id === cfg.charId);
-    stripHtml = buildStatStrip(c);
+    const ch = ALL_CHARACTERS.find(x => x.id === cfg.charId);
+    if (c) {
+      const statsLink = ch ? `<a href="#stats/${ch.slug}">詳細戦績を見る →</a>` : '';
+      stripHtml = buildStatStrip(c, `${statsLink}<a href="#data/${c.opp_char_id}">動画ログ検索 →</a>`);
+    }
   }
 
   app.innerHTML = `${stripHtml}<article class="article">${marked.parse(md)}</article>`;
 }
 
-async function renderAutoMatchupPage(charMeta) {
+async function renderCharStatsPage(charMeta) {
   const app = document.getElementById('app');
   const data = await loadData();
   const c = data.chars.find(x => x.opp_char_id === charMeta.id);
-  const stripHtml = c
-    ? buildStatStrip(c)
-    : `<div class="stat-strip"><div class="stat-strip-left"><strong>対戦データなし（0戦）</strong></div><a href="#data">← データ室に戻る</a></div>`;
+  const hasArticle = Boolean(ROUTE_MAP[`matchup/${charMeta.slug}`]);
+
+  const rightLinks = [
+    hasArticle ? `<a href="#matchup/${esc(charMeta.slug)}">対策記事を読む →</a>` : '',
+    c ? `<a href="#data/${esc(charMeta.id)}">全試合フィルタ →</a>` : '',
+    `<a href="#data">← データ室へ</a>`,
+  ].filter(Boolean).join('');
+
+  const stripHtml = buildStatStrip(c, rightLinks);
 
   const oppArcs = (data.char_x_opp && data.char_x_opp[charMeta.id]) || [];
   const oppTableHtml = oppArcs.length ? `
     <h2>相手アルカナ別 戦績</h2>
-    <table>
-      <thead><tr><th>相手アルカナ</th><th>戦績</th><th>勝率</th><th>開幕被弾</th><th>最大被ダメ</th></tr></thead>
-      <tbody>
-        ${oppArcs.map(a => `
-          <tr>
-            <td>${esc(a.opp_arcana_name)}</td>
-            <td>${a.wins}勝${a.losses}敗 (${a.matches}戦)</td>
-            <td>${a.win_rate_pct.toFixed(1)}%</td>
-            <td>${a.early_hit}</td>
-            <td>${a.taken_max_dmg}%</td>
-          </tr>
-        `).join('')}
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>相手アルカナ</th><th>戦績</th><th>勝率</th><th>開幕被弾</th><th>最大被ダメ</th></tr></thead>
+        <tbody>
+          ${oppArcs.map(a => `
+            <tr>
+              <td>${esc(a.opp_arcana_name)}</td>
+              <td>${a.wins}勝${a.losses}敗 (${a.matches}戦)</td>
+              <td>${a.win_rate_pct.toFixed(1)}%</td>
+              <td>${a.early_hit}</td>
+              <td>${a.taken_max_dmg}%</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
   ` : '';
 
-  const recentMatches = (data.matches || []).filter(m => m.opp_id === charMeta.id).slice(0, 8);
+  const myArcs = (data.char_x_my && data.char_x_my[charMeta.id]) || [];
+  const myTableHtml = myArcs.length ? `
+    <h2>自アルカナ別 戦績</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>自アルカナ</th><th>戦績</th><th>勝率</th><th>開幕被弾</th><th>最大被ダメ</th></tr></thead>
+        <tbody>
+          ${myArcs.map(a => `
+            <tr>
+              <td>${esc(a.my_arcana_name)}</td>
+              <td>${a.wins}勝${a.losses}敗 (${a.matches}戦)</td>
+              <td>${a.win_rate_pct.toFixed(1)}%</td>
+              <td>${a.early_hit}</td>
+              <td>${a.taken_max_dmg}%</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  ` : '';
+
+  const recentMatches = (data.matches || []).filter(m => m.opp_id === charMeta.id).slice(0, 15);
   const matchesHtml = recentMatches.length ? `
-    <h2>直近の対戦ログ</h2>
-    <table>
-      <thead><tr><th>日付</th><th>結果</th><th>相手アルカナ</th><th>自アルカナ</th><th>動画</th></tr></thead>
-      <tbody>
-        ${recentMatches.map(m => `
-          <tr>
-            <td>${esc(m.date)}</td>
-            <td class="${m.result === 'win' ? 'res-win' : 'res-lose'}">${m.result === 'win' ? 'WIN' : 'LOSE'} ${m.rw}-${m.rl}</td>
-            <td>${esc(m.opp_arcana)}</td>
-            <td>${esc(m.my_arcana)}</td>
-            <td><a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">▶ 再生</a></td>
-          </tr>
-        `).join('')}
-      </tbody>
-    </table>
+    <h2>直近の対戦ログ（最新${recentMatches.length}戦）</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>日付</th><th>結果</th><th>相手アルカナ</th><th>自アルカナ</th><th>開幕</th><th>最大被ダメ</th><th>動画</th></tr></thead>
+        <tbody>
+          ${recentMatches.map(m => `
+            <tr>
+              <td>${esc(m.date)}</td>
+              <td class="${m.result === 'win' ? 'res-win' : 'res-lose'}">${m.result === 'win' ? 'WIN' : 'LOSE'} ${m.rw}-${m.rl}</td>
+              <td>${esc(m.opp_arcana)}</td>
+              <td>${esc(m.my_arcana)}</td>
+              <td>${m.early_hit}</td>
+              <td>${m.taken_max}%</td>
+              <td><a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">▶ 再生</a></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
   ` : '';
 
   const refs = (data.ref_videos && (data.ref_videos[charMeta.id] || data.ref_videos[charMeta.name])) || [];
@@ -153,14 +188,17 @@ async function renderAutoMatchupPage(charMeta) {
     </ul>
   ` : '';
 
+  const emptyNote = (!c && !refs.length)
+    ? `<blockquote><p>まだこのキャラの対戦データ・参考動画がありません。対戦が記録されるとここに自動集計されます。</p></blockquote>`
+    : '';
+
   app.innerHTML = `
     ${stripHtml}
     <article class="article">
-      <h1>キャラ対策：vs ${esc(charMeta.name)}</h1>
-      <blockquote>
-        <p>このキャラの対策記事はまだ未作成だよ。実戦で気になったポイントが出てきたら、対話からここに追記していこう！</p>
-      </blockquote>
+      <h1>vs ${esc(charMeta.name)} — 戦績・動画まとめ</h1>
+      ${emptyNote}
       ${oppTableHtml}
+      ${myTableHtml}
       ${matchesHtml}
       ${refsHtml}
     </article>
@@ -211,7 +249,7 @@ function buildMatchupCardsHtml(data, sortMode) {
     const barWidth = item.matches > 0 ? Math.max(4, Math.min(100, item.winRate)) : 0;
 
     return `
-      <a href="#matchup/${esc(item.slug)}" class="mu-card ${cls}" title="vs ${esc(item.name)} のキャラ対ページへ">
+      <a href="#stats/${esc(item.slug)}" class="mu-card ${cls}" title="vs ${esc(item.name)} の詳細戦績を見る">
         <div class="mu-top">
           <span class="mu-name">${esc(item.short)}</span>
           ${item.hasArticle ? '<span class="mu-article-tag">記事</span>' : ''}
@@ -248,7 +286,7 @@ async function renderDataRoom(initialCharId = '') {
 
     <div class="data-card">
       <div class="mu-header">
-        <h3>キャラ別 勝率カード（タップでキャラ対へ）</h3>
+        <h3>キャラ別 勝率カード（タップで詳細戦績へ）</h3>
         <div class="mu-controls">
           <select id="mu-sort" class="mu-sort" aria-label="並び順">
             <option value="matches" ${MU_SORT_MODE === 'matches' ? 'selected' : ''}>試合数順</option>
@@ -358,6 +396,16 @@ async function router() {
     return;
   }
 
+  if (hash.startsWith('stats/')) {
+    const slug = hash.slice('stats/'.length);
+    const charMeta = ALL_CHARACTERS.find(c => c.slug === slug);
+    if (charMeta) {
+      updateActiveNav('data');
+      await renderCharStatsPage(charMeta);
+      return;
+    }
+  }
+
   if (ROUTE_MAP[hash]) {
     updateActiveNav(hash);
     await renderMarkdownPage(hash, ROUTE_MAP[hash]);
@@ -369,7 +417,7 @@ async function router() {
     const charMeta = ALL_CHARACTERS.find(c => c.slug === slug);
     if (charMeta) {
       updateActiveNav('');
-      await renderAutoMatchupPage(charMeta);
+      await renderCharStatsPage(charMeta);
       return;
     }
   }
