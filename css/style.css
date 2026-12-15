@@ -231,6 +231,172 @@ a:hover { text-decoration: underline; }
 .kpi-val { font-size: 1.5rem; font-weight: 800; margin-top: 0.2rem; }
 .kpi-sub { font-size: 0.76rem; color: var(--text-muted); }
 
+/* Character Matchup Cards Grid */
+.mu-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+.mu-header h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.mu-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mu-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-bottom: 0.85rem;
+}
+.mu-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.mu-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.mu-dot-win { background: rgba(63, 185, 80, 0.75); }
+.mu-dot-even { background: rgba(88, 166, 255, 0.75); }
+.mu-dot-lose { background: rgba(248, 81, 73, 0.75); }
+.mu-dot-none { background: rgba(139, 148, 158, 0.45); }
+
+.mu-sort {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.78rem;
+}
+
+.mu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+  gap: 0.6rem;
+}
+.mu-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.7rem 0.8rem;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: rgba(110, 118, 129, 0.08);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  min-height: 96px;
+}
+.mu-card:hover {
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+
+.mu-card.is-win {
+  background: rgba(63, 185, 80, 0.13);
+  border-color: rgba(63, 185, 80, 0.42);
+}
+.mu-card.is-win:hover {
+  background: rgba(63, 185, 80, 0.2);
+  border-color: rgba(63, 185, 80, 0.7);
+}
+.mu-card.is-win .mu-wr { color: #56d364; }
+.mu-card.is-win .mu-bar-fill { background: var(--green); }
+
+.mu-card.is-even {
+  background: rgba(88, 166, 255, 0.11);
+  border-color: rgba(88, 166, 255, 0.4);
+}
+.mu-card.is-even:hover {
+  background: rgba(88, 166, 255, 0.18);
+  border-color: rgba(88, 166, 255, 0.68);
+}
+.mu-card.is-even .mu-wr { color: #79c0ff; }
+.mu-card.is-even .mu-bar-fill { background: var(--accent); }
+
+.mu-card.is-lose {
+  background: rgba(248, 81, 73, 0.13);
+  border-color: rgba(248, 81, 73, 0.42);
+}
+.mu-card.is-lose:hover {
+  background: rgba(248, 81, 73, 0.2);
+  border-color: rgba(248, 81, 73, 0.7);
+}
+.mu-card.is-lose .mu-wr { color: #ff7b72; }
+.mu-card.is-lose .mu-bar-fill { background: var(--red); }
+
+.mu-card.is-none {
+  background: rgba(110, 118, 129, 0.07);
+  border-color: rgba(110, 118, 129, 0.28);
+  color: var(--text-muted);
+}
+.mu-card.is-none:hover {
+  background: rgba(110, 118, 129, 0.14);
+  border-color: rgba(139, 148, 158, 0.55);
+}
+.mu-card.is-none .mu-wr { color: var(--text-muted); }
+
+.mu-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+.mu-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mu-article-tag {
+  flex-shrink: 0;
+  font-size: 0.64rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  background: rgba(230, 237, 243, 0.12);
+  color: #cdd9e5;
+  font-weight: 600;
+}
+.mu-wr {
+  font-size: 1.28rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin-top: 0.3rem;
+}
+.mu-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(230, 237, 243, 0.1);
+  overflow: hidden;
+  margin: 0.35rem 0 0.3rem;
+}
+.mu-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+.mu-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
 .filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -275,4 +441,7 @@ a:hover { text-decoration: underline; }
   }
   .sidebar.open { left: 0; }
   .main { padding: 1.5rem 1rem 3rem; }
+  .mu-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
